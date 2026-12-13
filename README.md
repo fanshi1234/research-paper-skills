@@ -24,6 +24,16 @@ npx skills add fanshi1234/research-paper-skills --global --agent codex --skill y
 
 If you manage skills manually, copy either skill directory into your Codex skills directory, normally $CODEX_HOME/skills/ (or ~/.codex/skills/ when CODEX_HOME is not set). Keep the directory name and SKILL.md filename unchanged.
 
+For convenience the repository also ships `install.sh` (bash) and `install.ps1` (PowerShell). They run the same CLI command and fail loudly when `npx` is missing.
+
+### Other agents
+
+SKILL.md is a portable format; the same two directories work for other harnesses that read a skills folder, for example `~/.agents/skills/` or `~/.claude/skills/`:
+
+~~~bash
+cp -r opd-paper-reading yinpin-paper-reading ~/.agents/skills/
+~~~
+
 ## Use
 
 Examples:
@@ -41,6 +51,12 @@ A user may ask for a short explanation, a full section-by-section reading, a com
 ~~~text
 research-paper-skills/
 ├── README.md
+├── LICENSE
+├── .gitattributes
+├── .gitignore
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── opd-paper-reading/
 │   ├── SKILL.md
 │   └── references/
@@ -89,14 +105,18 @@ It also covers streaming and chunk-causal audio, ASR text alignment, KV-cache be
 
 ## Validation
 
-Run the lightweight structural checks with Python 3.10+:
+Run the structural checks with Python 3.10+ (no third-party packages):
 
 ~~~bash
 python scripts/validate_skills.py
 python -m unittest discover -s tests -v
 ~~~
 
-These checks validate skill metadata, required references, and repository structure. They do not establish the scientific correctness of any paper interpretation.
+The validator checks frontmatter, naming, description bounds, reference link integrity in both directions, required repository files, and line ending hygiene. The tests mirror a subset of those checks as a regression suite.
+
+GitHub Actions runs both commands on Linux, macOS, and Windows for Python 3.10 and 3.12 on every push to `main` and every pull request; see `.github/workflows/ci.yml`.
+
+These checks validate structure, not scholarship. They do not establish the scientific correctness of any paper interpretation.
 
 ## Design references
 
@@ -104,4 +124,7 @@ The repository uses the conventional SKILL.md plus on-demand references structur
 
 ## Scope and licensing
 
-No license is included at this stage. The repository is public; reuse permissions should not be inferred from public visibility alone.
+This repository is released under the MIT License. See [LICENSE](LICENSE).
+
+The skills describe how to read papers, not what those papers conclude. Interpretations produced with them remain the responsibility of whoever uses them.
+

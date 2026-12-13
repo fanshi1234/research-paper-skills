@@ -20,6 +20,13 @@ SKILLS = {
     ],
 }
 
+LINKED_REFERENCE = re.compile(r"references/([A-Za-z0-9_.-]+\.md)")
+WINDOWS_PATH = re.compile(r"[A-Za-z]:\\")
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
 
 class SkillStructureTests(unittest.TestCase):
     def test_skill_entrypoints_and_metadata(self):
@@ -27,16 +34,23 @@ class SkillStructureTests(unittest.TestCase):
             with self.subTest(skill=skill_name):
                 path = ROOT / skill_name / "SKILL.md"
                 self.assertTrue(path.is_file())
-                text = path.read_text(encoding="utf-8")
+                text = read(path)
                 self.assertTrue(text.startswith("---\n"))
                 end = text.find("\n---\n", 4)
                 self.assertGreater(end, 0)
                 frontmatter = text[4:end]
+
                 match = re.search(r"(?m)^name:\s*([a-z0-9-]+)\s*$", frontmatter)
                 self.assertIsNotNone(match)
                 self.assertEqual(match.group(1), skill_name)
-                self.assertRegex(frontmatter, r"(?m)^description:\s*.+$")
+
+                desc = re.search(r"(?m)^description:\s*(.+)$", frontmatter)
+                self.assertIsNotNone(desc)
+                self.assertIn("Use when", desc.group(1))
+                self.assertLessEqual(len(desc.group(1)), 1024)
+
                 self.assertGreater(len(text), 2500)
+                self.assertGreater(len(text[end + 5:].strip()), 1200)
 
     def test_all_references_exist_and_are_nonempty(self):
         for skill_name, references in SKILLS.items():
@@ -46,15 +60,60 @@ class SkillStructureTests(unittest.TestCase):
                     self.assertTrue(path.is_file())
                     self.assertGreater(path.stat().st_size, 300)
 
+    def test_references_are_linked_in_both_directions(self):
+        for skill_name, references in SKILLS.items():
+            with self.subTest(skill=skill_name):
+                skill_dir = ROOT / skill_name
+                text = read(skill_dir / "SKILL.md")
+                linked = LINKED_REFERENCE.findall(text)
+                self.assertTrue(linked, "SKILL.md links no references")
+
+                for reference in references:
+                    self.assertIn(reference, linked)
+                for linked_name in set(linked):
+                    self.assertTrue(
+                        (skill_dir / "references" / linked_name).is_file(),
+                        f"SKILL.md links a missing reference: {linked_name}",
+                    )
+
+                on_disk = {path.name for path in (skill_dir / "references").glob("*.md")}
+                self.assertEqual(on_disk, set(linked), "reference files and links disagree")
+
     def test_readme_documents_both_skills_and_installation(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("opd-paper-reading", readme)
-        self.assertIn("yinpin-paper-reading", readme)
-        self.assertIn("npx skills add", readme)
+        readme = read(ROOT / "README.md")
+        for needle in (
+            "opd-paper-reading",
+            "yinpin-paper-reading",
+            "npx skills add",
+            "validate_skills.py",
+            "LICENSE",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, readme)
 
     def test_installer_files_exist(self):
-        self.assertTrue((ROOT / "install.sh").is_file())
-        self.assertTrue((ROOT / "install.ps1").is_file())
+        for relative in (
+            "install.sh",
+            "install.ps1",
+            "LICENSE",
+            ".gitattributes",
+            ".github/workflows/ci.yml",
+        ):
+            with self.subTest(file=relative):
+                self.assertTrue((ROOT / relative).is_file())
+
+    def test_docs_have_no_windows_absolute_paths(self):
+        for path in ROOT.rglob("*.md"):
+            with self.subTest(file=str(path.relative_to(ROOT))):
+                self.assertIsNone(WINDOWS_PATH.search(read(path)))
+
+    def test_text_files_use_lf_and_end_with_newline(self):
+        targets = list(ROOT.rglob("*.md")) + list(ROOT.rglob("*.py")) + [ROOT / "install.sh"]
+        for path in targets:
+            with self.subTest(file=str(path.relative_to(ROOT))):
+                raw = path.read_bytes()
+                self.assertNotIn(b"\r\n", raw)
+                self.assertTrue(raw.endswith(b"\n"))
 
 
 if __name__ == "__main__":
