@@ -183,6 +183,26 @@ Apply only when the user asks to connect a paper to their audio decision researc
 - For deployment, keep the measured timing boundary and hardware explicit. A P95 target or previous latency result is not evidence that a new configuration meets it.
 - Historical experiment labels and thresholds may have changed. Retrieve the current report before describing a stage as supported, mixed, or failed.
 
+## Reading passes and pacing
+
+Read in three passes and stop between them instead of dumping the whole analysis at once.
+
+**Pass 1, survey.** Read the title, abstract, architecture figure, results tables, and conclusion. Return a three-sentence map (task, mechanism, evidence) plus the questions that decide whether a deeper pass is worth it.
+
+**Pass 2, mechanism.** Walk the data flow and the decision mechanism one block at a time: audio path, conditioning, readout, experiments, deployment. End each block with a recap and a question about what to expand.
+
+**Pass 3, reconstruction.** Close the paper and redraw the pipeline and the scoring rule from memory, then check that against the text. Mismatches are either paper gaps or reading gaps; say which.
+
+Figures carry most of the architecture evidence. For each architecture figure, narrate blocks and arrows in execution order and state what the figure omits (masking, cache, timing). When extracted text loses arrows, legends, or table alignment, inspect the rendered page image before quoting numbers.
+
+Pacing rules: one section per reply, five bullets at most per section, a concrete question at the end, and never present a skim as a close read.
+
+## Ablation and backbone checks
+
+When a paper credits a mechanism, find the ablation that isolates it. For candidate readout the usual controls are: the same backbone with a trained MLP or pointer head; frozen versus trained read head; full-vocabulary projection with candidate slicing; candidate serialization and ordering; label-to-letter mapping; prompt length; and matched training exposure. Report which control exists, which is missing, and which one would overturn the claim.
+
+When more than one backbone appears, build a small comparison matrix: audio frontend, tokenizer, candidate tokenization, head reuse, adaptation scope, and evaluation conditions. Two backbones moving in the same direction is weak evidence for "backbone-agnostic"; name what stayed invariant and what was re-tuned.
+
 ## Output modes
 
 - **Quick read:** task, mechanism, main result, caveat.

@@ -176,6 +176,20 @@ Use this profile only when the user is asking about their OPD Warm-up research o
 - For any checkpoint trajectory, distinguish recovery from collapse from incremental distillation benefit. Keep collapsed runs visible and report the exclusion rule.
 - Never assume an old branch, checkpoint, result, or conclusion is current. Read the latest report and configuration supplied for the task.
 
+## Reading passes and pacing
+
+Read in three passes and stop between them instead of dumping the whole analysis at once.
+
+**Pass 1, survey.** Read the title, abstract, figures, tables, and conclusion. Return a three-sentence map (problem, mechanism, evidence) plus the two or three questions that decide whether a deeper pass is worth it. If the user only asked whether the paper is relevant, stop here.
+
+**Pass 2, mechanism.** Read the method and experiment sections closely, one block at a time: problem and prior work, method and objective, experiments, limitations. End each block with a short recap and a question about what to expand.
+
+**Pass 3, reconstruction.** Close the paper and re-derive the method, the objective, and the experiment logic in your own words, then check that against the text. Whatever does not survive the check is either a gap in the paper or a gap in the reading; say which.
+
+Figures and tables carry much of the evidence. For every figure used in an argument, describe axes, legend, conditions, and group sizes, and state what the figure cannot show. When PDF text extraction loses arrows, subscripts, or column alignment, look at the rendered page image before quoting numbers.
+
+Pacing rules: one section per reply, five bullets at most per section, a concrete question at the end of each, and never present a skim as a close read.
+
 ## Output modes
 
 Adapt to the user's requested depth:

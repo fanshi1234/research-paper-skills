@@ -91,6 +91,14 @@ class SkillStructureTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, readme)
 
+    def test_skills_keep_reading_passes_and_verdict_sections(self):
+        for skill_name in SKILLS:
+            with self.subTest(skill=skill_name):
+                skill_text = read(ROOT / skill_name / "SKILL.md")
+                self.assertIn("## Reading passes and pacing", skill_text)
+                template = read(ROOT / skill_name / "references" / "report-template.md")
+                self.assertIn("Claim-evidence-verdict", template)
+
     def test_installer_files_exist(self):
         for relative in (
             "install.sh",

@@ -149,6 +149,16 @@ Keep accuracy, macro-F1, calibration, robustness, and latency conclusions separa
 
 **Overall evidence:** Strong / Mixed / Weak, with rationale.
 
+# 13. Claim-evidence-verdict
+
+One row per load-bearing claim, kept separate when the claims need different evidence.
+
+| Claim (paraphrase + locator) | Evidence offered | Evidence class | Isolation control | Verdict | What would overturn it |
+|---|---|---|---|---|---|
+| | | paper fact / author interpretation / independent analysis / external | ablation, matched baseline, or timing boundary | supported / weak / unsupported | |
+
+Keep accuracy, robustness, streaming, duplex, and latency claims on separate rows. A claim about real-time behaviour is not supported by an offline accuracy table, and a claim about a readout mechanism is not supported by end-task accuracy alone.
+
 # Source notes
 
 List paper locators, official implementation sources, and external references separately. Mark all unresolved facts.

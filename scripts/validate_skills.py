@@ -46,6 +46,10 @@ REQUIRED_ROOT_FILES = [
 MAX_DESCRIPTION = 1024
 MIN_SKILL_CHARS = 2500
 MIN_REFERENCE_BYTES = 300
+# Capabilities the skill contract promises to the reader; a rename that drops
+# them silently would change how the skill behaves.
+REQUIRED_SKILL_SECTIONS = ["## Reading passes and pacing"]
+REQUIRED_TEMPLATE_SECTIONS = ["Claim-evidence-verdict"]
 WINDOWS_PATH = re.compile(r"[A-Za-z]:\\")
 LINKED_REFERENCE = re.compile(r"references/([A-Za-z0-9_.-]+\.md)")
 
@@ -105,6 +109,16 @@ def validate_skill(name: str, declared: list[str]) -> list[str]:
     linked = LINKED_REFERENCE.findall(skill_text)
     if not linked:
         fail(f"{name}/SKILL.md links no reference files")
+
+    for section in REQUIRED_SKILL_SECTIONS:
+        if section not in skill_text:
+            fail(f"{name}/SKILL.md is missing the section {section!r}")
+
+    template = skill_dir / "references" / "report-template.md"
+    template_text = check_text_file(template, MIN_REFERENCE_BYTES)
+    for section in REQUIRED_TEMPLATE_SECTIONS:
+        if section.lower() not in template_text.lower():
+            fail(f"{name}/references/report-template.md is missing {section!r}")
 
     for relative in declared:
         check_text_file(skill_dir / relative, MIN_REFERENCE_BYTES)

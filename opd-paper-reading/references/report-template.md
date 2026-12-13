@@ -135,6 +135,16 @@ Distinguish author interpretation from independent analysis.
 |---|---|---|---|---|
 | | | | | |
 
+# 13. Claim-evidence-verdict
+
+One row per load-bearing claim. Do not merge claims that need different evidence.
+
+| Claim (paraphrase + locator) | Evidence offered | Evidence class | Control that isolates it | Verdict | What would overturn it |
+|---|---|---|---|---|---|
+| | | paper fact / author interpretation / independent analysis / external | | supported / weak / unsupported | |
+
+A verdict of "supported" requires both an effect and a control that rules out the obvious alternatives (initialization, budget, stronger head, evaluation artifact). When the control is absent, the verdict is "weak" and the missing control is named.
+
 # Source notes
 
 List paper locators and external sources separately. Mark all facts that could not be verified.
