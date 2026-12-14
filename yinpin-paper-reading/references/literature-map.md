@@ -61,8 +61,8 @@ actually comparable.
 ## Tooling
 
 ~~~bash
-python scripts/build_matrix.py papers.json -o matrix.md
-python scripts/render_report.py matrix.md -o matrix.html
+python3 scripts/build_matrix.py papers.json -o matrix.md
+python3 scripts/render_report.py matrix.md -o matrix.html
 ~~~
 
 ## Output contract

@@ -61,6 +61,48 @@ class FetchPaperTests(unittest.TestCase):
         self.assertTrue(plan["pdf"].endswith("2402.01234.pdf"))
         self.assertEqual(len(plan["images"]), 2)
 
+    def test_direct_pdf_url_mode(self):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            code = fetch_paper.main([
+                "--url", "https://aclanthology.org/2024.findings-acl.441.pdf",
+                "--out", "papers", "--plan",
+            ])
+        self.assertEqual(code, 0)
+        plan = json.loads(buffer.getvalue())
+        self.assertEqual(plan["pdf"], str(Path("papers") / "2024.findings-acl.441.pdf"))
+        self.assertEqual(plan["source_url"], "https://aclanthology.org/2024.findings-acl.441.pdf")
+
+    def test_direct_pdf_url_strips_query_and_uses_name(self):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            fetch_paper.main([
+                "--url", "https://www.isca-archive.org/interspeech_2026/lin26c_interspeech.pdf?download=1",
+                "--out", "papers", "--plan",
+            ])
+        self.assertTrue(json.loads(buffer.getvalue())["pdf"].endswith("lin26c_interspeech.pdf"))
+
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            fetch_paper.main([
+                "--url", "https://example.org/raw", "--name", "zhang2026", "--out", "papers", "--plan",
+            ])
+        self.assertTrue(json.loads(buffer.getvalue())["pdf"].endswith("zhang2026.pdf"))
+
+    def test_direct_pdf_mode_requires_pdf_magic(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(fetch_paper, "http_get", return_value=b"<html>not a pdf</html>"):
+                buffer_err = io.StringIO()
+                with redirect_stdout(io.StringIO()), redirect_stderr(buffer_err):
+                    code = fetch_paper.main([
+                        "--url", "https://example.org/landing-page", "--out", tmp,
+                    ])
+            self.assertEqual(code, 3)
+            self.assertIn("not a PDF", buffer_err.getvalue())
+
     def test_rasterizer_detection_is_explicit(self):
         found = fetch_paper.find_rasterizer()
         self.assertTrue(found is None or isinstance(found, tuple))
@@ -140,6 +182,15 @@ print("<script>")
         self.assertNotIn("<details", html)
         self.assertIn("<h2", html)
 
+    def test_language_is_detected_from_content(self):
+        self.assertEqual(render_report.detect_language("# 中文报告\n\n内容\n"), "zh")
+        self.assertEqual(render_report.detect_language("# English report\n\ncontent\n"), "en")
+        html = render_report.render("# 中文\n\n内容\n", "t")
+        self.assertIn('<html lang="zh">', html)
+        html_en = render_report.render("# English\n\ncontent\n", "t")
+        self.assertIn('<html lang="en">', html_en)
+        self.assertIn("Filter sections", html_en)
+
     def test_titles_with_chinese_get_stable_anchors(self):
         html = render_report.render("# 中文标题\n\n## 方法概述\n\n文本\n", "中医")
         anchors = re.findall(r'<h2 id="([^"]+)"', html)
@@ -183,6 +234,24 @@ class BuildMatrixTests(unittest.TestCase):
         self.assertIn("## Grouped by family", text)
         self.assertIn("### on-policy distillation", text)
         self.assertIn("### classifier head", text)
+
+    def test_escaped_pipes_do_not_shift_table_columns(self):
+        """build_matrix escapes '|' as '\\|'; the renderer must not split on it."""
+        papers = [{"title": "Paper | with pipe", "year": 2025, "family": "fam", "method": "m"}]
+        markdown = build_matrix.build("topic", papers)
+        html, _ = render_report.render_blocks(markdown.splitlines())
+        rows = re.findall(r"<tr>(.*?)</tr>", html, re.S)
+        self.assertGreaterEqual(len(rows), 2)
+        header = re.findall(r"<t[dh]>(.*?)</t[dh]>", rows[0], re.S)
+        body = re.findall(r"<t[dh]>(.*?)</t[dh]>", rows[1], re.S)
+        self.assertEqual(len(body), len(header), "column count changed by an escaped pipe")
+        self.assertEqual(body[0], "Paper | with pipe")
+
+    def test_split_row_handles_escapes_and_edges(self):
+        self.assertEqual(render_report.split_row("| a | b |"), ["a", "b"])
+        self.assertEqual(render_report.split_row("| a \\| b | c |"), ["a | b", "c"])
+        self.assertEqual(render_report.split_row("a | b"), ["a", "b"])
+        self.assertEqual(render_report.split_row("| only |"), ["only"])
 
     def test_loads_object_and_list(self):
         import tempfile

@@ -103,6 +103,18 @@ class SkillStructureTests(unittest.TestCase):
                 template = read(ROOT / skill_name / "references" / "report-template.md")
                 self.assertIn("Claim-evidence-verdict", template)
 
+    def test_reference_index_lists_every_reference(self):
+        """The closing 'Load only ...' index is the operational entry point."""
+        for skill_name in SKILLS:
+            with self.subTest(skill=skill_name):
+                skill_dir = ROOT / skill_name
+                text = read(skill_dir / "SKILL.md")
+                self.assertIn("Load only", text)
+                index_text = text.split("Load only", 1)[1]
+                indexed = set(LINKED_REFERENCE.findall(index_text))
+                on_disk = {p.name for p in (skill_dir / "references").glob("*.md")}
+                self.assertEqual(on_disk, indexed, "index does not list every reference")
+
     def test_installer_files_exist(self):
         for relative in (
             "install.sh",

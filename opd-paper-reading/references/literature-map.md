@@ -65,8 +65,8 @@ Record these per paper, because a difference on any of them breaks a naive ranki
 ## Tooling
 
 ~~~bash
-python scripts/build_matrix.py papers.json -o matrix.md
-python scripts/render_report.py matrix.md -o matrix.html
+python3 scripts/build_matrix.py papers.json -o matrix.md
+python3 scripts/render_report.py matrix.md -o matrix.html
 ~~~
 
 `build_matrix.py` sorts by year, groups by `family`, and lists papers whose

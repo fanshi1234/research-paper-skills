@@ -10,14 +10,14 @@ For distributions P and Q over a discrete vocabulary:
 KL(P || Q) = sum_v P(v) * log(P(v) / Q(v))
 ~~~
 
-Two directions that are often confused:
+Two argument orders are often confused, and the labels are not standardized across communities:
 
 ~~~text
-Forward KL: KL(P_teacher || P_student)
-Reverse KL: KL(P_student || P_teacher)
+KL(P_teacher || P_student)   # mass-covering; penalizes student mass where teacher is small
+KL(P_student || P_teacher)   # mass-seeking; penalizes student mass where teacher is large
 ~~~
 
-State which distribution is first and which contexts/tokens are averaged over. The direction changes the weighting of probability mass and cannot be inferred from the term “KL distillation” alone.
+Do not rely on the words "forward" or "reverse": some papers call the first form forward KL, others call the opposite one forward. Record the literal argument order from the equation and check it against the code. State which contexts and tokens are averaged over; the direction changes the weighting of probability mass and cannot be inferred from the term "KL distillation" alone.
 
 ## 2. Token-level distillation
 

@@ -58,6 +58,9 @@ REQUIRED_SKILL_SECTIONS = [
     "## Literature map and multi-paper comparison",
     "## Fetching the paper and its figures",
 ]
+# Everything after this marker is the per-question reference index; it must
+# list every reference file or the file is unreachable in practice.
+INDEX_MARKER = "Load only"
 REQUIRED_TEMPLATE_SECTIONS = ["Claim-evidence-verdict"]
 WINDOWS_PATH = re.compile(r"[A-Za-z]:\\")
 LINKED_REFERENCE = re.compile(r"references/([A-Za-z0-9_.-]+\.md)")
@@ -133,6 +136,16 @@ def validate_skill(name: str, declared: list[str]) -> list[str]:
         check_text_file(skill_dir / relative, MIN_REFERENCE_BYTES)
         if Path(relative).name not in linked:
             fail(f"{name}/SKILL.md does not link {relative}")
+
+    # The closing "load only ..." index is what an agent consults to pick a
+    # reference; a file that exists but is absent there is effectively hidden.
+    if INDEX_MARKER not in skill_text:
+        fail(f"{name}/SKILL.md has no {INDEX_MARKER!r} index")
+    index_text = skill_text.split(INDEX_MARKER, 1)[1]
+    indexed = set(LINKED_REFERENCE.findall(index_text))
+    unindexed = sorted({Path(item).name for item in declared} - indexed)
+    if unindexed:
+        fail(f"{name}/SKILL.md index is missing: {', '.join(unindexed)}")
 
     missing = [item for item in linked if not (skill_dir / "references" / item).is_file()]
     if missing:

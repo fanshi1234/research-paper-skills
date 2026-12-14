@@ -29,14 +29,15 @@ This is a reading and analysis skill. Do not launch training, change checkpoints
 When the user gives only an arXiv id, a title, or a link, acquire the source before reading it:
 
 ~~~bash
-python scripts/fetch_paper.py 2402.01234 --out papers            # metadata + PDF
-python scripts/fetch_paper.py 2402.01234 --out papers --images --pages 1-4
-python scripts/fetch_paper.py 2402.01234 --plan                  # show planned paths first
+python3 scripts/fetch_paper.py 2402.01234 --out papers            # metadata + PDF
+python3 scripts/fetch_paper.py 2402.01234 --out papers --images --pages 1-4
+python3 scripts/fetch_paper.py 2402.01234 --plan                  # show planned paths first
+python3 scripts/fetch_paper.py --url https://aclanthology.org/2024.findings-acl.441.pdf
 ~~~
 
 These scripts live in the repository root under `scripts/`. A skills-only install copies just the skill directory, so run them from a checkout of this repository (or copy `scripts/` next to your skills) before relying on them.
 
-The script writes `papers/<id>.json` and `papers/<id>.pdf`. Page images need a rasterizer (pdftoppm, mutool, ghostscript, or ImageMagick); when none is installed it keeps the PDF, exits 4, and names what to install. When images exist, open them for architecture diagrams, table columns, and equation layout instead of trusting extracted text.
+arXiv mode writes `papers/<id>.json` and `papers/<id>.pdf`. ACL Anthology, ISCA Archive, and publisher PDFs work through `--url <direct pdf link> [--name stem]`; that mode stores the PDF only. Page images need a rasterizer (pdftoppm, mutool, ghostscript, or ImageMagick); when none is installed it keeps the PDF, exits 4, and names what to install. When images exist, open them for architecture diagrams, table columns, and equation layout instead of trusting extracted text.
 
 If scripts cannot run in the current environment, use whatever fetch and render tools the host provides and say which source was actually read. Never describe a figure you have not seen.
 
@@ -224,8 +225,8 @@ When more than one backbone appears, build a small comparison matrix: audio fron
 For two or more audio papers, build a map instead of a row of summaries. Record one JSON object per paper with the fields in references/literature-map.md, then run:
 
 ~~~bash
-python scripts/build_matrix.py papers.json -o matrix.md
-python scripts/render_report.py matrix.md -o matrix.html
+python3 scripts/build_matrix.py papers.json -o matrix.md
+python3 scripts/render_report.py matrix.md -o matrix.html
 ~~~
 
 Never place an offline accuracy number beside a streaming latency number as if they described the same system. Record candidate ordering and label mapping, because a flip-rate claim is unreadable without them. Deliver the state of the field, the matrix with comparability notes, the delta table, the backbone shortlist, and the gaps.
@@ -260,4 +261,5 @@ Load only references needed for the task:
 - Audio architecture: references/audio-llm.md
 - Streaming, chunking, duplex, KV cache: references/streaming-and-duplex.md
 - Metrics and evaluation: references/metrics.md
+- Multi-paper comparison and backbone choice: references/literature-map.md
 - Report structure: references/report-template.md

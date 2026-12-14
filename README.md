@@ -117,25 +117,28 @@ Three standard-library scripts support the skills. None of them need network acc
 
 | Script | Purpose |
 | --- | --- |
-| `scripts/fetch_paper.py` | Fetch arXiv metadata and PDF; render pages to PNG when a rasterizer is available (`--plan` shows paths without touching the network) |
+| `scripts/fetch_paper.py` | Fetch an arXiv paper (metadata + PDF) or any direct PDF URL; render pages to PNG when a rasterizer is available (`--plan` shows paths without touching the network) |
 | `scripts/render_report.py` | Turn a Markdown reading note into one standalone HTML page with a table of contents, collapsible sections, and a filter box |
 | `scripts/build_matrix.py` | Turn a JSON paper list into a literature map and comparison matrix, grouped by family, with missing fields marked `not specified` |
 
 ~~~bash
-python scripts/fetch_paper.py 2402.01234 --out papers --images --pages 1-4
-python scripts/build_matrix.py papers.json -o matrix.md
-python scripts/render_report.py matrix.md -o matrix.html
+python3 scripts/fetch_paper.py 2402.01234 --out papers --images --pages 1-4
+python3 scripts/fetch_paper.py --url https://aclanthology.org/2024.findings-acl.441.pdf
+python3 scripts/build_matrix.py papers.json -o matrix.md
+python3 scripts/render_report.py matrix.md -o matrix.html
 ~~~
 
 Page rendering needs `pdftoppm` (poppler), `mutool`, ghostscript, or ImageMagick. Without one, `fetch_paper.py` keeps the PDF and exits with code 4, naming what to install.
+
+Commands are written with `python3`, which is what the scripts' shebangs use. On Windows the executable is usually `python` or `py -3`.
 
 ## Validation
 
 Run the structural checks with Python 3.10+ (no third-party packages):
 
 ~~~bash
-python scripts/validate_skills.py
-python -m unittest discover -s tests -v
+python3 scripts/validate_skills.py
+python3 -m unittest discover -s tests -v
 ~~~
 
 The validator checks frontmatter, naming, description bounds, reference link integrity in both directions, required repository files, and line ending hygiene. The tests mirror a subset of those checks as a regression suite.

@@ -58,7 +58,35 @@ def strip_frontmatter(text: str) -> str:
 
 
 def split_row(line: str) -> list[str]:
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+    """Split a table row on unescaped pipes, honouring ``\\|`` inside cells.
+
+    build_matrix.py escapes pipes in cell text, so a naive split would shift
+    every following column into the wrong position.
+    """
+    body = line.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if body.endswith("|") and not body.endswith("\\|"):
+        body = body[:-1]
+
+    cells: list[str] = []
+    current: list[str] = []
+    i = 0
+    while i < len(body):
+        char = body[i]
+        if char == "\\" and i + 1 < len(body) and body[i + 1] == "|":
+            current.append("|")
+            i += 2
+            continue
+        if char == "|":
+            cells.append("".join(current).strip())
+            current = []
+            i += 1
+            continue
+        current.append(char)
+        i += 1
+    cells.append("".join(current).strip())
+    return cells
 
 
 def render_blocks(lines: list[str]) -> tuple[str, list[tuple[int, str, str]]]:
@@ -281,14 +309,25 @@ SCRIPT = """
 """
 
 
-def render(markdown: str, title: str, collapsible: bool = True) -> str:
+CJK = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+
+
+def detect_language(markdown: str) -> str:
+    """Pick the document language for the html lang attribute."""
+    sample = strip_frontmatter(markdown)[:4000]
+    return "zh" if CJK.search(sample) else "en"
+
+
+def render(markdown: str, title: str, collapsible: bool = True, lang: str | None = None) -> str:
     body, headings = render_blocks(strip_frontmatter(markdown).splitlines())
     if collapsible:
         body = wrap_sections(body)
     toc = build_toc(headings)
     document_title = html.escape(title)
+    language = lang or detect_language(markdown)
+    sidebar_label = "筛选章节" if language == "zh" else "Filter sections"
     return f"""<!DOCTYPE html>
-<html lang="zh">
+<html lang="{language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -299,7 +338,7 @@ def render(markdown: str, title: str, collapsible: bool = True) -> str:
 <div id="layout">
 <nav id="sidebar">
 <h1>{document_title}</h1>
-<input id="filter" type="search" placeholder="筛选章节 / Filter sections" autocomplete="off">
+<input id="filter" type="search" placeholder="{sidebar_label}" autocomplete="off">
 <ul id="toc">
 {toc}
 </ul>
@@ -320,6 +359,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-o", "--out", help="output HTML path (default: source with .html suffix)")
     parser.add_argument("--title", help="page title (default: first heading or file stem)")
     parser.add_argument("--flat", action="store_true", help="disable collapsible sections")
+    parser.add_argument("--lang", help="html lang attribute (default: detected from content)")
     args = parser.parse_args(argv)
 
     source = Path(args.source)
@@ -338,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
     title = title or source.stem
 
     out = Path(args.out) if args.out else source.with_suffix(".html")
-    out.write_text(render(markdown, title, collapsible=not args.flat), encoding="utf-8")
+    out.write_text(render(markdown, title, collapsible=not args.flat, lang=args.lang), encoding="utf-8")
     print(f"wrote {out} ({out.stat().st_size} bytes)")
     return 0
 
