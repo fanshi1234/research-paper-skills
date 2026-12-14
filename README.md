@@ -26,6 +26,8 @@ If you manage skills manually, copy either skill directory into your Codex skill
 
 For convenience the repository also ships `install.sh` (bash) and `install.ps1` (PowerShell). They run the same CLI command and fail loudly when `npx` is missing.
 
+The two skill directories are self-contained, but the helper scripts are not copied by `npx skills add`. Clone the repository (or copy `scripts/`) when you want `fetch_paper.py`, `render_report.py`, and `build_matrix.py` available next to the installed skills.
+
 ### Other agents
 
 SKILL.md is a portable format; the same two directories work for other harnesses that read a skills folder, for example `~/.agents/skills/` or `~/.claude/skills/`:
@@ -63,6 +65,7 @@ research-paper-skills/
 │       ├── methodology.md
 │       ├── experiment-analysis.md
 │       ├── formulas-and-metrics.md
+│       ├── literature-map.md
 │       └── report-template.md
 ├── yinpin-paper-reading/
 │   ├── SKILL.md
@@ -70,13 +73,18 @@ research-paper-skills/
 │       ├── audio-llm.md
 │       ├── streaming-and-duplex.md
 │       ├── metrics.md
+│       ├── literature-map.md
 │       └── report-template.md
 ├── scripts/
-│   └── validate_skills.py
+│   ├── validate_skills.py
+│   ├── fetch_paper.py
+│   ├── render_report.py
+│   └── build_matrix.py
 ├── install.sh
 ├── install.ps1
 └── tests/
-    └── test_skill_structure.py
+    ├── test_skill_structure.py
+    └── test_scripts.py
 ~~~
 
 ## Reading principles
@@ -102,6 +110,24 @@ It can analyze SFT-to-OPD trajectories and distinguish genuine OPD improvement f
 The Yinpin skill focuses on audio-language model architectures and real-time decision systems, especially candidate-conditioned native LM readout: candidate-conditioned context, a frozen native LM head, last-position candidate logits, and a candidate-set decision without autoregressive answer generation.
 
 It also covers streaming and chunk-causal audio, ASR text alignment, KV-cache behavior, duplex decision states, candidate-order and label-mapping controls, cross-backbone validation, calibration, and latency. It distinguishes offline evaluation from true streaming or real-time evidence.
+
+## Tools
+
+Three standard-library scripts support the skills. None of them need network access at read time.
+
+| Script | Purpose |
+| --- | --- |
+| `scripts/fetch_paper.py` | Fetch arXiv metadata and PDF; render pages to PNG when a rasterizer is available (`--plan` shows paths without touching the network) |
+| `scripts/render_report.py` | Turn a Markdown reading note into one standalone HTML page with a table of contents, collapsible sections, and a filter box |
+| `scripts/build_matrix.py` | Turn a JSON paper list into a literature map and comparison matrix, grouped by family, with missing fields marked `not specified` |
+
+~~~bash
+python scripts/fetch_paper.py 2402.01234 --out papers --images --pages 1-4
+python scripts/build_matrix.py papers.json -o matrix.md
+python scripts/render_report.py matrix.md -o matrix.html
+~~~
+
+Page rendering needs `pdftoppm` (poppler), `mutool`, ghostscript, or ImageMagick. Without one, `fetch_paper.py` keeps the PDF and exits with code 4, naming what to install.
 
 ## Validation
 

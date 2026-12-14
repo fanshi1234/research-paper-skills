@@ -1,0 +1,201 @@
+"""Unit tests for the helper scripts (no network, no third-party packages)."""
+
+from pathlib import Path
+import importlib.util
+import io
+import json
+import re
+import sys
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+
+
+def load(name: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault(name, module)
+    spec.loader.exec_module(module)
+    return module
+
+
+fetch_paper = load("fetch_paper")
+render_report = load("render_report")
+build_matrix = load("build_matrix")
+
+
+class FetchPaperTests(unittest.TestCase):
+    def test_normalizes_ids_and_urls(self):
+        cases = {
+            "2402.01234": "2402.01234",
+            "2402.01234v3": "2402.01234v3",
+            "arXiv:2402.01234": "2402.01234",
+            "https://arxiv.org/abs/2402.01234": "2402.01234",
+            "https://arxiv.org/pdf/2402.01234v2": "2402.01234v2",
+            "arxiv.org/abs/2402.01234v1": "2402.01234v1",
+        }
+        for raw, expected in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(fetch_paper.normalize_arxiv_id(raw), expected)
+
+    def test_rejects_non_arxiv_input(self):
+        with self.assertRaises(ValueError):
+            fetch_paper.normalize_arxiv_id("https://example.com/paper.pdf")
+
+    def test_parses_page_specs(self):
+        self.assertEqual(fetch_paper.parse_pages("1"), [1])
+        self.assertEqual(fetch_paper.parse_pages("1-3"), [1, 2, 3])
+        self.assertEqual(fetch_paper.parse_pages("1-3,5,2"), [1, 2, 3, 5])
+        with self.assertRaises(ValueError):
+            fetch_paper.parse_pages("3-1")
+
+    def test_plan_mode_prints_paths_without_network(self):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            code = fetch_paper.main(["--plan", "2402.01234", "--out", "papers", "--images", "--pages", "1-2"])
+        self.assertEqual(code, 0)
+        plan = json.loads(buffer.getvalue())
+        self.assertEqual(plan["arxiv_id"], "2402.01234")
+        self.assertTrue(plan["pdf"].endswith("2402.01234.pdf"))
+        self.assertEqual(len(plan["images"]), 2)
+
+    def test_rasterizer_detection_is_explicit(self):
+        found = fetch_paper.find_rasterizer()
+        self.assertTrue(found is None or isinstance(found, tuple))
+
+    def test_rasterize_reports_missing_renderer(self):
+        original = fetch_paper.find_rasterizer
+        fetch_paper.find_rasterizer = lambda: None
+        try:
+            with self.assertRaises(RuntimeError):
+                fetch_paper.rasterize(Path("sample.pdf"), Path("."), [1])
+        finally:
+            fetch_paper.find_rasterizer = original
+
+    def test_offline_rerender_does_not_need_network(self):
+        """With a cached PDF, --images must not fail because the API is down."""
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "2402.01234.pdf").write_bytes(b"%PDF-1.4 fake")
+            with mock.patch.object(fetch_paper, "fetch_metadata", side_effect=OSError("offline")):
+                buffer_err = io.StringIO()
+                with redirect_stdout(io.StringIO()), redirect_stderr(buffer_err):
+                    code = fetch_paper.main(
+                        ["2402.01234", "--out", str(directory), "--images", "--pages", "1"]
+                    )
+            self.assertEqual(code, 4, buffer_err.getvalue())
+            self.assertIn("no PDF rasterizer", buffer_err.getvalue())
+
+
+class RenderReportTests(unittest.TestCase):
+    SAMPLE = """# Title
+
+Intro paragraph with `code` and **bold**.
+
+## Section one
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+```python
+print("<script>")
+```
+
+## Section two
+
+- item one
+- item two
+
+> quoted line
+"""
+
+    def test_renders_toc_details_and_table(self):
+        html = render_report.render(self.SAMPLE, "Demo")
+        self.assertIn('id="toc"', html)
+        self.assertIn("<details open>", html)
+        self.assertIn("<summary>Section one</summary>", html)
+        self.assertIn("<table>", html)
+        self.assertIn("<li>item one</li>", html)
+        self.assertIn("<blockquote>", html)
+
+    def test_escapes_raw_html_and_keeps_scripts_inline(self):
+        html = render_report.render(self.SAMPLE, "Demo")
+        self.assertNotIn("<script>print(", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertNotRegex(html, r'<script\s+src=')
+        self.assertNotRegex(html, r'<link\s+[^>]*href=')
+        self.assertNotIn("http://", html.replace("https://arxiv.org", ""))
+
+    def test_flat_mode_skips_details(self):
+        html = render_report.render(self.SAMPLE, "Demo", collapsible=False)
+        self.assertNotIn("<details", html)
+        self.assertIn("<h2", html)
+
+    def test_titles_with_chinese_get_stable_anchors(self):
+        html = render_report.render("# 中文标题\n\n## 方法概述\n\n文本\n", "中医")
+        anchors = re.findall(r'<h2 id="([^"]+)"', html)
+        self.assertEqual(len(anchors), 1)
+        self.assertTrue(anchors[0].startswith("sec-"))
+
+
+class BuildMatrixTests(unittest.TestCase):
+    PAPERS = [
+        {
+            "title": "Older paper",
+            "year": 2024,
+            "venue": "ICLR",
+            "family": "on-policy distillation",
+            "method": "student rollouts",
+            "supervision": "reverse KL",
+            "key_result": "+2.0 pp",
+        },
+        {
+            "title": "Newer | paper",
+            "year": 2025,
+            "family": "classifier head",
+            "method": "MLP head",
+        },
+    ]
+
+    def test_matrix_sorts_and_escapes(self):
+        text = build_matrix.build("demo topic", self.PAPERS)
+        self.assertIn("# Literature map: demo topic", text)
+        self.assertLess(text.index("Older paper"), text.index("Newer"))
+        self.assertIn("Newer \\| paper", text)
+        self.assertIn("| Papers |", text) if "| Papers |" in text else self.assertIn("| Paper |", text)
+
+    def test_missing_fields_are_marked_not_invented(self):
+        text = build_matrix.build("demo topic", self.PAPERS)
+        self.assertIn("not specified", text)
+        self.assertIn("## Fields still missing", text)
+
+    def test_families_are_grouped(self):
+        text = build_matrix.build("demo topic", self.PAPERS)
+        self.assertIn("## Grouped by family", text)
+        self.assertIn("### on-policy distillation", text)
+        self.assertIn("### classifier head", text)
+
+    def test_loads_object_and_list(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "papers.json"
+            path.write_text(json.dumps({"topic": "t", "papers": self.PAPERS}), encoding="utf-8")
+            topic, papers = build_matrix.load_papers(path)
+            self.assertEqual(topic, "t")
+            self.assertEqual(len(papers), 2)
+
+            path.write_text(json.dumps(self.PAPERS), encoding="utf-8")
+            topic, papers = build_matrix.load_papers(path)
+            self.assertEqual(topic, "literature map")
+            self.assertEqual(len(papers), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

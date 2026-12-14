@@ -24,6 +24,22 @@ This is a reading and analysis skill. Do not launch training, change checkpoints
 7. Do not invent latency, throughput, memory, parameter counts, training details, data provenance, or model capabilities. Mark missing details explicitly.
 8. Inspect figure images when extracted PDF text loses architecture arrows, token positions, legends, or table structure.
 
+## Fetching the paper and its figures
+
+When the user gives only an arXiv id, a title, or a link, acquire the source before reading it:
+
+~~~bash
+python scripts/fetch_paper.py 2402.01234 --out papers            # metadata + PDF
+python scripts/fetch_paper.py 2402.01234 --out papers --images --pages 1-4
+python scripts/fetch_paper.py 2402.01234 --plan                  # show planned paths first
+~~~
+
+These scripts live in the repository root under `scripts/`. A skills-only install copies just the skill directory, so run them from a checkout of this repository (or copy `scripts/` next to your skills) before relying on them.
+
+The script writes `papers/<id>.json` and `papers/<id>.pdf`. Page images need a rasterizer (pdftoppm, mutool, ghostscript, or ImageMagick); when none is installed it keeps the PDF, exits 4, and names what to install. When images exist, open them for architecture diagrams, table columns, and equation layout instead of trusting extracted text.
+
+If scripts cannot run in the current environment, use whatever fetch and render tools the host provides and say which source was actually read. Never describe a figure you have not seen.
+
 ## Workflow
 
 ### 1. Classify the task and model
@@ -203,12 +219,24 @@ When a paper credits a mechanism, find the ablation that isolates it. For candid
 
 When more than one backbone appears, build a small comparison matrix: audio frontend, tokenizer, candidate tokenization, head reuse, adaptation scope, and evaluation conditions. Two backbones moving in the same direction is weak evidence for "backbone-agnostic"; name what stayed invariant and what was re-tuned.
 
+## Literature map and multi-paper comparison
+
+For two or more audio papers, build a map instead of a row of summaries. Record one JSON object per paper with the fields in references/literature-map.md, then run:
+
+~~~bash
+python scripts/build_matrix.py papers.json -o matrix.md
+python scripts/render_report.py matrix.md -o matrix.html
+~~~
+
+Never place an offline accuracy number beside a streaming latency number as if they described the same system. Record candidate ordering and label mapping, because a flip-rate claim is unreadable without them. Deliver the state of the field, the matrix with comparability notes, the delta table, the backbone shortlist, and the gaps.
+
 ## Output modes
 
 - **Quick read:** task, mechanism, main result, caveat.
 - **Architecture walkthrough:** inputs, encoders, projections, LM context, head, and decision.
 - **Full deep read:** sections, equations, figures, results, related work, limitations, reproducibility.
 - **Mechanism comparison:** candidate readout versus generation/classifier/pointer/MLP alternatives.
+- **Interactive HTML report:** render the Markdown note with `scripts/render_report.py` for a searchable, collapsible page.
 - **Streaming/deployment review:** causality, cache, timing, throughput, and runtime assumptions.
 - **Research transfer:** implications for the user's mechanism, experiment matrix, and paper story.
 

@@ -23,12 +23,14 @@ SKILLS = {
         "references/experiment-analysis.md",
         "references/formulas-and-metrics.md",
         "references/report-template.md",
+        "references/literature-map.md",
     ],
     "yinpin-paper-reading": [
         "references/audio-llm.md",
         "references/streaming-and-duplex.md",
         "references/metrics.md",
         "references/report-template.md",
+        "references/literature-map.md",
     ],
 }
 
@@ -39,6 +41,9 @@ REQUIRED_ROOT_FILES = [
     "install.sh",
     "install.ps1",
     "scripts/validate_skills.py",
+    "scripts/fetch_paper.py",
+    "scripts/render_report.py",
+    "scripts/build_matrix.py",
     "tests/test_skill_structure.py",
     ".github/workflows/ci.yml",
 ]
@@ -48,7 +53,11 @@ MIN_SKILL_CHARS = 2500
 MIN_REFERENCE_BYTES = 300
 # Capabilities the skill contract promises to the reader; a rename that drops
 # them silently would change how the skill behaves.
-REQUIRED_SKILL_SECTIONS = ["## Reading passes and pacing"]
+REQUIRED_SKILL_SECTIONS = [
+    "## Reading passes and pacing",
+    "## Literature map and multi-paper comparison",
+    "## Fetching the paper and its figures",
+]
 REQUIRED_TEMPLATE_SECTIONS = ["Claim-evidence-verdict"]
 WINDOWS_PATH = re.compile(r"[A-Za-z]:\\")
 LINKED_REFERENCE = re.compile(r"references/([A-Za-z0-9_.-]+\.md)")
@@ -158,7 +167,8 @@ def main() -> int:
 
     readme = check_text_file(ROOT / "README.md")
     for needle in ("opd-paper-reading", "yinpin-paper-reading",
-                   "npx skills add", "validate_skills.py", "LICENSE"):
+                   "npx skills add", "validate_skills.py", "LICENSE",
+                   "fetch_paper.py", "render_report.py", "build_matrix.py"):
         if needle not in readme:
             fail(f"README.md does not mention {needle!r}")
 

@@ -11,12 +11,14 @@ SKILLS = {
         "experiment-analysis.md",
         "formulas-and-metrics.md",
         "report-template.md",
+        "literature-map.md",
     ],
     "yinpin-paper-reading": [
         "audio-llm.md",
         "streaming-and-duplex.md",
         "metrics.md",
         "report-template.md",
+        "literature-map.md",
     ],
 }
 
@@ -96,6 +98,8 @@ class SkillStructureTests(unittest.TestCase):
             with self.subTest(skill=skill_name):
                 skill_text = read(ROOT / skill_name / "SKILL.md")
                 self.assertIn("## Reading passes and pacing", skill_text)
+                self.assertIn("## Literature map and multi-paper comparison", skill_text)
+                self.assertIn("## Fetching the paper and its figures", skill_text)
                 template = read(ROOT / skill_name / "references" / "report-template.md")
                 self.assertIn("Claim-evidence-verdict", template)
 

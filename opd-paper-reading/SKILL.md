@@ -32,6 +32,22 @@ This is a paper-reading and research-analysis skill. Do not modify a research re
 6. Never invent equations, hyperparameters, benchmark scores, confidence intervals, citations, implementation details, or claims of code availability. Use “not specified” when evidence is absent.
 7. If the PDF extraction loses equation layout, symbols, or table structure, inspect the rendered page before interpreting it.
 
+## Fetching the paper and its figures
+
+When the user gives only an arXiv id, a title, or a link, acquire the source before reading it:
+
+~~~bash
+python scripts/fetch_paper.py 2402.01234 --out papers            # metadata + PDF
+python scripts/fetch_paper.py 2402.01234 --out papers --images --pages 1-4
+python scripts/fetch_paper.py 2402.01234 --plan                  # show planned paths first
+~~~
+
+These scripts live in the repository root under `scripts/`. A skills-only install copies just the skill directory, so run them from a checkout of this repository (or copy `scripts/` next to your skills) before relying on them.
+
+The script writes `papers/<id>.json` (title, authors, abstract, abs/pdf URLs) and `papers/<id>.pdf`. Page images need a rasterizer (pdftoppm, mutool, ghostscript, or ImageMagick); when none is installed it keeps the PDF, exits 4, and names what to install. When images do exist, open them for architecture figures, table columns, and equation layout instead of trusting extracted text.
+
+If scripts cannot run in the current environment, use whatever fetch and render tools the host provides and say which source was actually read. Never describe a figure you have not seen.
+
 ## Workflow
 
 ### 1. Establish the paper's identity and scope
@@ -190,6 +206,17 @@ Figures and tables carry much of the evidence. For every figure used in an argum
 
 Pacing rules: one section per reply, five bullets at most per section, a concrete question at the end of each, and never present a skim as a close read.
 
+## Literature map and multi-paper comparison
+
+For two or more papers, build a map instead of a row of summaries. Record one JSON object per paper with the fields listed in references/literature-map.md, then run:
+
+~~~bash
+python scripts/build_matrix.py papers.json -o matrix.md
+python scripts/render_report.py matrix.md -o matrix.html
+~~~
+
+Compare only under matched backbone, data, and budget; name the technical delta against the closest prior work; keep "not comparable" visible instead of averaging incompatible numbers. Deliver the state of the field, the matrix, the delta table, the baseline shortlist, and the gaps.
+
 ## Output modes
 
 Adapt to the user's requested depth:
@@ -198,6 +225,7 @@ Adapt to the user's requested depth:
 - **Guided explanation:** explain each section in plain Chinese, then add technical detail.
 - **Full deep read:** section-by-section analysis, equations, figures, tables, related work, experiments, limitations, reproducibility.
 - **Paper comparison:** side-by-side method and evidence comparison.
+- **Interactive HTML report:** render the Markdown note with `scripts/render_report.py` when a searchable, collapsible page helps review.
 - **Research transfer:** what the paper changes for the user's hypothesis, experiment design, and paper storyline.
 
 Unless asked otherwise, use Chinese explanations and preserve original English technical terms on first mention.
