@@ -82,7 +82,10 @@ class FetchPaperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             (directory / "2402.01234.pdf").write_bytes(b"%PDF-1.4 fake")
-            with mock.patch.object(fetch_paper, "fetch_metadata", side_effect=OSError("offline")):
+            # Pin the rasterizer lookup: GitHub's Windows runner ships
+            # ImageMagick, so "no renderer installed" is not portable.
+            with mock.patch.object(fetch_paper, "fetch_metadata", side_effect=OSError("offline")), \
+                    mock.patch.object(fetch_paper, "find_rasterizer", return_value=None):
                 buffer_err = io.StringIO()
                 with redirect_stdout(io.StringIO()), redirect_stderr(buffer_err):
                     code = fetch_paper.main(
